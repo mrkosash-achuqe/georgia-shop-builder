@@ -1,12 +1,13 @@
 import { streamResponse, GatewayError, type ResponsesInputItem } from "npm:@lovable.dev/ai-gateway@0.1.11";
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "npm:ai@7.0.127";
+import { attachmentText } from "./photos.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 export async function createResponsesCall(request: Request, messages: UIMessage[], instructions: string, onBlocked: (status: number, message: string) => Promise<void>) {
   const input: ResponsesInputItem[] = messages.map(m => m.role === "assistant" ? {
     role: "assistant", content: m.parts.flatMap(p => p.type === "text" ? [{ type: "output_text" as const, text: p.text }] : []),
   } : {
-    role: "user", content: m.parts.flatMap(p => p.type === "text" ? [{ type: "input_text" as const, text: p.text }] : p.type === "file" ? [{ type: "input_image" as const, image_url: p.url, detail: "auto" as const }] : []),
+    role: "user", content: m.parts.flatMap(p => p.type === "text" ? [{ type: "input_text" as const, text: p.text }] : p.type === "file" ? fileInput(p.url, p.mediaType, p.filename || "file") : []),
   });
   try {
     const native = await streamResponse({ model: "openai/gpt-6-astra", input, instructions, reasoning: { effort: "low", summary: "auto" }, include: ["reasoning.encrypted_content"] }, { signal: request.signal, maxRetries: 0 });
@@ -44,4 +45,9 @@ export async function createResponsesCall(request: Request, messages: UIMessage[
     if (e instanceof GatewayError && (e.httpStatus === 402 || e.httpStatus === 403)) await onBlocked(e.httpStatus, e.message);
     throw e;
   }
+}
+function fileInput(url: string, mediaType: string, filename: string) {
+  if (mediaType.startsWith("image/")) return [{ type: "input_image" as const, image_url: url, detail: "auto" as const }];
+  if (mediaType.startsWith("text/")) return [{ type: "input_text" as const, text: `[Attached file: ${filename}]\n${attachmentText(url).slice(0, 200000)}\n[End of file]` }];
+  return [{ type: "input_file" as const, filename, file_data: url }];
 }
