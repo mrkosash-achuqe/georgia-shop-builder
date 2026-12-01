@@ -28,22 +28,27 @@ Deno.serve(async req => {
     if (!body.messages.length || body.messages[body.messages.length - 1].role !== "user") return json("Invalid message", 400);
     const messages = await validateUIMessages({ messages: body.messages });
     const db = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "");
-    const [siteResult, botResult] = await Promise.all([db.from("site_settings").select("data").eq("id", 1).maybeSingle(), db.from("bot_settings").select("data,access_denied").eq("id", 1).maybeSingle()]);
+    const [siteResult, botResult] = await Promise.all([db.from("site_settings").select("data").eq("id", 1).maybeSingle(), db.from("bot_settings").select("data").eq("id", 1).maybeSingle()]);
     if (siteResult.error || botResult.error) return json("Assistant settings unavailable", 503);
     const site = siteResult.data?.data || {};
     const appearance = site.aiChat || {};
     const ai = botResult.data?.data || {};
     if (appearance.enabled === false) return json("AI კონსულტანტი გამორთულია", 403);
-    if (botResult.data?.access_denied) return json(botResult.data.access_denied.message, botResult.data.access_denied.status || 403);
+    const pages = site.pages && typeof site.pages === "object" ? site.pages : {};
+    const texts = site.texts?.ka && typeof site.texts.ka === "object" ? site.texts.ka : {};
     let query = db.from("products").select("id,name_ka,name_en,category,price,in_stock,material,sku").order("name_ka").limit(500);
     if (ai.restrictToStock !== false) query = query.eq("in_stock", true);
-    const [{ data: products, error }, { data: zones }] = await Promise.all([query, db.from("shipping_zones").select("name_ka,name_en,fee,free_threshold,is_active").eq("is_active", true).order("sort_order")]);
+    const [{ data: products, error }, { data: zones }, { data: cats }] = await Promise.all([query, db.from("shipping_zones").select("name_ka,name_en,fee,free_threshold,is_active").eq("is_active", true).order("sort_order"), db.from("categories").select("*").limit(100)]);
+    const str = (v: unknown, n = 300) => typeof v === "string" ? v.trim().slice(0, n) : typeof v === "number" || typeof v === "boolean" ? String(v) : "";
+    const categories = (Array.isArray(cats) ? cats : []).map((c: Record<string, unknown>) => [str(c.name_ka ?? c.slug), str(c.name_en), str(c.slug ?? c.id)].filter(Boolean).join(" / ")).join("\n");
+    const features = site.features && typeof site.features === "object" ? Object.entries(site.features).map(([k, v]) => `${k}: ${v === false ? "off" : "on"}`).join(", ") : "";
+    const banner = site.banner && typeof site.banner === "object" ? Object.entries(site.banner).filter(([, v]) => typeof v === "string" && v && !String(v).startsWith("http")).map(([k, v]) => `${k}: ${str(v, 400)}`).join("; ") : "";
+    const pageInfo = Object.entries(pages).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => `${k}: ${str(v, 1500)}`).join("\n");
     const shipping = (zones || []).map(z => `${z.name_ka} / ${z.name_en}: ${Number(z.fee) === 0 ? "free" : `${z.fee} GEL`}${z.free_threshold != null ? `, free on orders from ${z.free_threshold} GEL` : ", no free-shipping threshold"}`).join("\n");
-    const pages = site.pages || {};
-    const texts = site.texts?.ka || {};
+
     const policyTexts = Object.entries(texts).filter(([k, v]) => /^(delivery|returns|checkout)\./.test(k) && typeof v === "string" && v.trim()).map(([k, v]) => `${k}: ${text(v, 1000)}`).join("\n");
     if (error) return json("Product catalog unavailable", 503);
-    const catalog = (products || []).map(p => `${p.name_ka} / ${p.name_en} | ${p.price} GEL | ${p.category} | ${p.material || ""} | ${p.in_stock ? "in stock" : "out of stock"} | /product/${p.id}`).join("\n");
+    const catalog = (products || []).map(p => `${p.name_ka} / ${p.name_en} | ${p.price} GEL | ${p.category} | ${p.material || ""} | SKU ${p.sku || "-"} | ${p.in_stock ? "in stock" : "out of stock"} | /product/${p.id}`).join("\n");
     const faqs = Array.isArray(ai.faqs) ? ai.faqs.slice(0, 30).map((f: { question: string; answer: string }) => `Q: ${text(f.question, 500)}\nA: ${text(f.answer, 2000)}`).join("\n\n") : "";
     const instructions = `You are ${text(appearance.assistantName, 500) || "Achუqe assistant"}, the support consultant for ${text(site.storeNameKa, 500) || "Achუqe"}, a Georgian handmade store.
 Reply in ${body.lang === "en" ? "English" : "Georgian"}. Tone: ${["formal", "enthusiastic"].includes(ai.tone) ? ai.tone : "friendly"}. Answer length: ${ai.responseLength === "detailed" ? "up to 300 words" : ai.responseLength === "balanced" ? "up to 180 words" : "up to 120 words"}.
@@ -65,8 +70,13 @@ ${text(ai.businessInfo) || "(none)"}
 === 4. LIVE STORE DATA ===
 Shipping zones and prices (current, from admin):
 ${shipping || "(no shipping zones configured — refer to contacts)"}
-Delivery page text: ${text(pages.deliveryKa, 3000) || "(default)"}
-Returns page text: ${text(pages.returnsKa, 3000) || "(default)"}
+Store: ${str(site.storeNameKa)} / ${str(site.storeNameEn)}. Tagline: ${str(site.tagline, 500) || "(none)"}
+Homepage banner: ${banner || "(default)"}
+Site sections enabled/disabled: ${features || "(all default on)"}
+Categories:
+${categories || "(see catalog)"}
+Pages content:
+${pageInfo || "(default)"}
 ${policyTexts ? `Edited site texts:\n${policyTexts}` : ""}
 Contacts: ${JSON.stringify(site.contact || {})}
 Order tracking page: /track
@@ -74,11 +84,10 @@ Order tracking page: /track
 === 5. Catalog:
 ${catalog}`;
     return await createResponsesCall(req, messages, instructions, async (status, message) => {
-      const { error } = await db.from("bot_settings").upsert({ id: 1, data: ai, access_denied: { status, message } });
-      if (error) throw new Error("Unable to persist AI access state");
+      console.error("AI gateway blocked", status, message);
     });
   } catch (e) {
     if (e instanceof Error && e.name === "AbortError") return json("Cancelled", 499);
-    return json(e instanceof SyntaxError ? "Invalid request" : e instanceof Error ? e.message : "Assistant unavailable", e instanceof SyntaxError ? 400 : 500);
+    return json(e instanceof SyntaxError ? "Invalid request" : "ასისტენტი დროებით მიუწვდომელია, სცადეთ თავიდან. / Assistant temporarily unavailable, please retry.", e instanceof SyntaxError ? 400 : 500);
   }
 });
