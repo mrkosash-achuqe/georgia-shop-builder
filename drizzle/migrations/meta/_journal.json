@@ -15,6 +15,13 @@
       "when": 1794236307170,
       "tag": "0001_fix_loyalty_unique_index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796219815066,
+      "tag": "0002_tighten_order_and_settings_policies",
+      "breakpoints": true
     }
   ]
 }
