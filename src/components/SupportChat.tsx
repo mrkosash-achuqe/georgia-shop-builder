@@ -47,7 +47,23 @@ export default function SupportChat() {
       const url = `data:${mediaType};base64,` + reader.result.slice(reader.result.indexOf(",") + 1);
       if (!mediaType.startsWith("image/")) { setPhoto({ url, filename: file.name, mediaType, size: file.size }); setPhotoProgress(null); return; }
       const image = new Image();
-      image.onload = () => { if (readerRef.current !== reader) return; setPhoto({ url, filename: file.name, mediaType, size: file.size }); setPhotoProgress(null); };
+      image.onload = () => {
+        if (readerRef.current !== reader) return;
+        // Shrink large photos so the assistant answers quickly instead of timing out.
+        const scale = Math.min(1, 1280 / Math.max(image.naturalWidth, image.naturalHeight));
+        let finalUrl = url, finalType = mediaType, finalSize = file.size;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const ctx = canvas.getContext("2d");
+          if (ctx && (scale < 1 || file.size > 600 * 1024)) {
+            ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const out = canvas.toDataURL("image/jpeg", 0.82);
+            if (out.startsWith("data:image/jpeg;base64,")) { finalUrl = out; finalType = "image/jpeg"; finalSize = Math.round((out.length - 23) * 0.75); }
+          }
+        } catch { /* keep original */ }
+        setPhoto({ url: finalUrl, filename: file.name, mediaType: finalType, size: finalSize }); setPhotoProgress(null);
+      };
       image.onerror = () => { if (readerRef.current !== reader) return; setPhotoProgress(null); setPhotoFailure(lang === "ka" ? "ფოტო დაზიანებულია ან ვერ იხსნება." : "Photo is damaged or cannot be opened."); };
       image.src = url;
     };

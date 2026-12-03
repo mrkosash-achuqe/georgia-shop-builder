@@ -9,8 +9,12 @@ export async function createResponsesCall(request: Request, messages: UIMessage[
   } : {
     role: "user", content: m.parts.flatMap(p => p.type === "text" ? [{ type: "input_text" as const, text: p.text }] : p.type === "file" ? fileInput(p.url, p.mediaType, p.filename || "file") : []),
   });
+  // Stop well before the platform's 150s idle limit and show a clear message instead.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 100_000);
+  const signal = AbortSignal.any([request.signal, timeout.signal]);
   try {
-    const native = await streamResponse({ model: "openai/gpt-6-astra", input, instructions, reasoning: { effort: "low", summary: "auto" }, include: ["reasoning.encrypted_content"] }, { signal: request.signal, maxRetries: 0 });
+    const native = await streamResponse({ model: "openai/gpt-6-astra", input, instructions, reasoning: { effort: "low", summary: "auto" }, include: ["reasoning.encrypted_content"] }, { signal, maxRetries: 0 });
     const stream = createUIMessageStream({
       originalMessages: messages,
       onError: e => e instanceof Error ? e.message : "AI response failed",
@@ -35,13 +39,16 @@ export async function createResponsesCall(request: Request, messages: UIMessage[
           if (textStarted) writer.write({ type: "text-end", id: "answer" });
           writer.write({ type: "finish", finishReason: "stop" });
         } catch (e) {
+          if (timeout.signal.aborted) throw new Error("ასისტენტმა დროულად ვერ უპასუხა. სცადეთ თავიდან ან გააგზავნეთ უფრო პატარა ფაილი. / The assistant took too long — please try again.");
           if (e instanceof GatewayError && (e.httpStatus === 402 || e.httpStatus === 403)) await onBlocked(e.httpStatus, e.message);
           throw e;
-        }
+        } finally { clearTimeout(timer); }
       },
     });
     return createUIMessageStreamResponse({ stream, headers: { ...corsHeaders, ...(native.runId ? { "X-Lovable-AIG-Run-ID": native.runId } : {}) } });
   } catch (e) {
+    clearTimeout(timer);
+    if (timeout.signal.aborted) throw new Error("The assistant took too long — please try again.");
     if (e instanceof GatewayError && (e.httpStatus === 402 || e.httpStatus === 403)) await onBlocked(e.httpStatus, e.message);
     throw e;
   }
