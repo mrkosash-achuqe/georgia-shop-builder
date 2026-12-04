@@ -104,6 +104,10 @@ const Checkout = () => {
     }
   }, [items, lang, totalPrice]);
 
+  useEffect(() => {
+    if (step === "confirmed") window.scrollTo(0, 0);
+  }, [step]);
+
   const selectedZone = zones.find((z) => z.id === zoneId);
   const deliveryFee = selectedZone
     ? (selectedZone.free_threshold !== null && totalPrice >= Number(selectedZone.free_threshold) ? 0 : Number(selectedZone.fee))
@@ -171,7 +175,15 @@ const Checkout = () => {
     if (items.length === 0) return;
     setSubmitting(true);
     try {
-      const { data: order, error } = await supabase.from("orders").insert({
+      // Guests cannot read orders back through RLS. Generate both values locally
+      // instead of using INSERT ... RETURNING, which would require a SELECT policy.
+      const orderId = crypto.randomUUID();
+      const now = new Date();
+      const datePart = `${String(now.getUTCFullYear()).slice(-2)}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(now.getUTCDate()).padStart(2, "0")}`;
+      const orderNumber = `ACH-${datePart}-${Math.floor(Math.random() * 100000).toString().padStart(5, "0")}`;
+      const { error } = await supabase.from("orders").insert({
+        id: orderId,
+        order_number: orderNumber,
         user_id: user?.id ?? null,
         first_name: form.firstName.trim(),
         last_name: form.lastName.trim(),
@@ -187,11 +199,11 @@ const Checkout = () => {
         total: grandTotal,
         payment_method: paymentMethod,
         status: "pending",
-      }).select("id, order_number").single();
-      if (error || !order) throw error || new Error("no order");
+      });
+      if (error) throw error;
 
       const itemsPayload = items.map((it) => ({
-        order_id: order.id,
+        order_id: orderId,
         product_id: it.product.id,
         product_name: lang === "ka" ? it.product.nameKa : it.product.nameEn,
         product_image: it.product.img || "",
@@ -206,11 +218,11 @@ const Checkout = () => {
         await supabase.from("promo_codes").update({ used_count: (cur?.used_count ?? 0) + 1 }).eq("id", promo.id);
       }
 
-      setConfirmedNumber(order.order_number);
+      setConfirmedNumber(orderNumber);
 
       if (user && pointsUsed > 0) {
         const { error: redeemErr } = await supabase.rpc("redeem_loyalty_points", {
-          _order_id: order.id,
+          _order_id: orderId,
           _points: pointsUsed,
         });
         if (redeemErr) console.error("loyalty redeem failed", redeemErr);
@@ -219,7 +231,7 @@ const Checkout = () => {
       if (user) markCartRecovered(user.id);
 
       setStep("confirmed");
-      trackPurchase(order.order_number, items, lang, grandTotal, deliveryFee, discount);
+      trackPurchase(orderNumber, items, lang, grandTotal, deliveryFee, discount);
       clearCart();
     } catch (err: any) {
       toast.error("შეკვეთის გაგზავნა ვერ მოხერხდა: " + (err?.message || "შეცდომა"));

@@ -22,7 +22,6 @@ const HeroSection = () => {
           width={1024}
           height={512}
           loading="eager"
-          fetchPriority="high"
           decoding="async"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-foreground/70 to-transparent" />

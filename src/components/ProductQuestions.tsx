@@ -125,8 +125,8 @@ const ProductQuestions = ({ productId }: { productId: string }) => {
             </div>
           </div>
         ) : (
-          <Button variant="outline" onClick={() => setAuthModalOpen(true)}>
-            <Lock /> {text.signIn}
+          <Button variant="outline" onClick={() => setAuthModalOpen(true)} className="h-auto w-full whitespace-normal px-4 py-2.5 text-center sm:w-auto">
+            <Lock className="shrink-0" /> {text.signIn}
           </Button>
         )}
       </div>

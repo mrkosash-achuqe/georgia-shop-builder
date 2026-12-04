@@ -16,7 +16,7 @@ interface ProductCardProps {
 const ProductCard = ({ product, lang, currency }: ProductCardProps) => {
   const name = lang === "ka" ? product.nameKa : product.nameEn;
   const { toggleWishlist, isInWishlist } = useWishlist();
-  const { addToCart } = useCart();
+  const { addToCart, setIsOpen } = useCart();
   const { toggleCompare, isInCompare, isFull } = useCompare();
   const { t } = useLanguage();
   const fWish = useFeature("wishlist"), fCompare = useFeature("compare");
@@ -88,6 +88,7 @@ const ProductCard = ({ product, lang, currency }: ProductCardProps) => {
               e.preventDefault();
               e.stopPropagation();
               addToCart(product, 1);
+              setIsOpen(false);
               navigate("/checkout");
             }}
             className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium py-2 hover:opacity-90 transition-opacity"

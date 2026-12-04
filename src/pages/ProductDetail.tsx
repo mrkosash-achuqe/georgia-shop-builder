@@ -352,13 +352,13 @@ const ProductDetailContent = () => {
                 </div>
               </div>
             </div>
-            <div className="flex items-center gap-4 mb-6">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 mb-6">
               <div className="flex items-center border border-border rounded-lg">
                 <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="px-3 py-2.5 text-foreground hover:bg-secondary transition-colors rounded-l-lg">−</button>
                 <span className="px-4 py-2.5 text-foreground font-medium min-w-[3rem] text-center">{quantity}</span>
                 <button onClick={() => setQuantity(quantity + 1)} className="px-3 py-2.5 text-foreground hover:bg-secondary transition-colors rounded-r-lg">+</button>
               </div>
-              <button disabled={!product.inStock} onClick={() => { addToCart(product, quantity); setQuantity(1); }} className="flex-1 flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed">
+              <button disabled={!product.inStock} onClick={() => { addToCart(product, quantity); setQuantity(1); }} className="order-first flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:order-none sm:w-auto sm:flex-1">
                 <ShoppingCart className="h-5 w-5" />{tp.addToCart}
               </button>
               <button
