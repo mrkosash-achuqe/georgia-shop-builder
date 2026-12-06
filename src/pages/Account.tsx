@@ -71,8 +71,8 @@ const Account = () => {
         setForm({
           full_name: data.full_name || "",
           phone: data.phone || "",
-          city: (data as any).city || "",
-          address: (data as any).address || "",
+          city: data.city || "",
+          address: data.address || "",
         });
       }
     });
@@ -84,11 +84,14 @@ const Account = () => {
     supabase.from("orders").select("id, order_number, status, total, created_at")
       .eq("user_id", user.id).order("created_at", { ascending: false })
       .then(({ data }) => { setOrders((data as Order[]) || []); setOrdersLoading(false); });
-    (supabase as any).from("order_requests").select("id, order_id, type, reason, status, admin_note")
+    supabase.from("order_requests").select("id, order_id, type, reason, status, admin_note")
       .eq("user_id", user.id).order("created_at", { ascending: false })
-      .then(({ data }: { data: OrderRequest[] | null }) => {
+      .then(({ data }) => {
         const map: Record<string, OrderRequest[]> = {};
-        (data || []).forEach((r) => { (map[r.order_id] ||= []).push(r); });
+        (data || []).forEach((r) => {
+          const request: OrderRequest = { ...r, type: r.type as "cancel" | "return", status: r.status as "pending" | "approved" | "rejected" };
+          (map[request.order_id] ||= []).push(request);
+        });
         setRequests(map);
       });
   }, [user, tab]);
@@ -96,7 +99,7 @@ const Account = () => {
   const submitRequest = async () => {
     if (!user || !reqForm || !reqReason.trim()) return;
     setReqSaving(true);
-    const { error } = await (supabase as any).from("order_requests").insert({
+    const { error } = await supabase.from("order_requests").insert({
       order_id: reqForm.orderId,
       user_id: user.id,
       email: user.email,

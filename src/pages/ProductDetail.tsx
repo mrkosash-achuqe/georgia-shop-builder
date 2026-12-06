@@ -25,8 +25,11 @@ import { pushRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { productSku } from "@/lib/sku";
 import { youtubeId } from "@/context/SiteSettingsContext";
 import { PlayCircle } from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
 
-const mapDbProduct = (row: any): Product => ({
+type ProductRow = Database["public"]["Tables"]["products"]["Row"];
+
+const mapDbProduct = (row: ProductRow): Product => ({
   id: row.id,
   img: row.images?.[0] || "/placeholder.svg",
   images: row.images?.length ? row.images : ["/placeholder.svg"],
@@ -80,9 +83,9 @@ const ProductDetailContent = () => {
       if (error) throw error;
       if (!data) return null;
       const mapped = mapDbProduct(data) as Product & ProductSeo;
-      mapped.seo_title = (data as any).seo_title;
-      mapped.seo_description = (data as any).seo_description;
-      mapped.og_image = (data as any).og_image;
+      mapped.seo_title = data.seo_title;
+      mapped.seo_description = data.seo_description;
+      mapped.og_image = data.og_image;
       return mapped;
     },
     enabled: !!id,

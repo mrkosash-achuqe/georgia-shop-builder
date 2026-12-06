@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Star, Loader2, ShieldCheck, Trash2, X, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
@@ -85,9 +85,9 @@ const ProductReviews = ({ productId }: Props) => {
     deleteConfirm: lang === "ka" ? "დარწმუნებული ხართ?" : "Are you sure?",
   };
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from("product_reviews")
       .select("*")
       .eq("product_id", productId)
@@ -106,7 +106,7 @@ const ProductReviews = ({ productId }: Props) => {
         .from("profiles")
         .select("id, full_name, avatar_url")
         .in("id", userIds);
-      (pdata || []).forEach((p: any) => {
+      (pdata || []).forEach((p) => {
         profiles[p.id] = { full_name: p.full_name, avatar_url: p.avatar_url };
       });
     }
@@ -124,9 +124,9 @@ const ProductReviews = ({ productId }: Props) => {
       setComment(mine.comment || "");
     }
     setLoading(false);
-  };
+  }, [productId, user]);
 
-  useEffect(() => { fetchReviews();   }, [productId, user?.id]);
+  useEffect(() => { void fetchReviews(); }, [fetchReviews]);
 
   const visibleReviews = reviews.filter((r) => r.is_approved || r.user_id === user?.id);
   const approved = reviews.filter((r) => r.is_approved);
@@ -165,8 +165,8 @@ const ProductReviews = ({ productId }: Props) => {
       photo_urls,
     };
     const { error } = myReview
-      ? await (supabase as any).from("product_reviews").update(payload).eq("id", myReview.id)
-      : await (supabase as any).from("product_reviews").insert(payload);
+      ? await supabase.from("product_reviews").update(payload).eq("id", myReview.id)
+      : await supabase.from("product_reviews").insert(payload);
     setSubmitting(false);
     if (error) { toast.error(error.message); return; }
     toast.success(lang === "ka" ? "მადლობა შეფასებისთვის!" : "Thanks for your review!");
@@ -177,7 +177,7 @@ const ProductReviews = ({ productId }: Props) => {
 
   const deleteReview = async (id: string) => {
     if (!confirm(T.deleteConfirm)) return;
-    const { error } = await (supabase as any).from("product_reviews").delete().eq("id", id);
+    const { error } = await supabase.from("product_reviews").delete().eq("id", id);
     if (error) { toast.error(error.message); return; }
     toast.success(lang === "ka" ? "წაშლილია" : "Deleted");
     setMyReview(null);

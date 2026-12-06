@@ -35,7 +35,7 @@ export const useAbandonedCart = () => {
           total: totalPrice,
           recovered_at: null,
         };
-        await supabase.from("abandoned_carts").upsert(payload as any, { onConflict: "user_id" });
+        await supabase.from("abandoned_carts").upsert(payload, { onConflict: "user_id" });
       } catch {
         /* non-critical */
       }

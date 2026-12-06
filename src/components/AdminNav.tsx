@@ -39,7 +39,7 @@ const loadCounts = async (): Promise<Counts> => {
   const head = { count: "exact" as const, head: true };
   const [o, r, s, rv, q] = await Promise.all([
     supabase.from("orders").select("id", head).eq("status", "pending"),
-    (supabase as any).from("order_requests").select("id", head).eq("status", "pending"),
+    supabase.from("order_requests").select("id", head).eq("status", "pending"),
     supabase.from("products").select("id", head).lte("stock_quantity", 3),
     supabase.from("product_reviews").select("id", head).eq("is_approved", false),
     supabase.from("product_questions").select("id", head).is("answer", null),

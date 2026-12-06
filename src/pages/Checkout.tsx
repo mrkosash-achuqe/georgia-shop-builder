@@ -74,7 +74,7 @@ const Checkout = () => {
       .then(({ data }) => {
         const list = (data || []) as Zone[];
         setZones(list);
-        if (list.length && !zoneId) setZoneId(list[0].id);
+        if (list.length) setZoneId((current) => current || list[0].id);
       });
   }, []);
 
@@ -91,8 +91,8 @@ const Checkout = () => {
           lastName: prev.lastName || lastName,
           phone: prev.phone || (data.phone || ""),
           email: prev.email || (user.email || ""),
-          city: prev.city || ((data as any).city || ""),
-          address: prev.address || ((data as any).address || ""),
+          city: prev.city || (data.city || ""),
+          address: prev.address || (data.address || ""),
         }));
       });
   }, [user]);
@@ -233,8 +233,9 @@ const Checkout = () => {
       setStep("confirmed");
       trackPurchase(orderNumber, items, lang, grandTotal, deliveryFee, discount);
       clearCart();
-    } catch (err: any) {
-      toast.error("შეკვეთის გაგზავნა ვერ მოხერხდა: " + (err?.message || "შეცდომა"));
+    } catch (err: unknown) {
+      const message = err && typeof err === "object" && "message" in err && typeof err.message === "string" ? err.message : "შეცდომა";
+      toast.error("შეკვეთის გაგზავნა ვერ მოხერხდა: " + message);
     } finally {
       setSubmitting(false);
     }

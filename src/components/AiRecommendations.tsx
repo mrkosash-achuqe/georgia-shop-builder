@@ -4,8 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
 import ProductCard from "@/components/ProductCard";
 import { Product } from "@/data/products";
+import type { Database } from "@/integrations/supabase/types";
 
-const mapDbProduct = (row: any): Product => ({
+type ProductRow = Database["public"]["Tables"]["products"]["Row"];
+
+const mapDbProduct = (row: ProductRow): Product => ({
   id: row.id,
   img: row.images?.[0] || "/placeholder.svg",
   images: row.images?.length ? row.images : ["/placeholder.svg"],
@@ -40,7 +43,7 @@ const AiRecommendations = ({ productId, limit = 4 }: Props) => {
       if (!ids.length) return { products: [] as Product[], reason: "" };
       const { data: rows } = await supabase.from("products").select("*").in("id", ids);
       const ordered = ids
-        .map((id) => (rows ?? []).find((r: any) => r.id === id))
+        .map((id) => (rows ?? []).find((r) => r.id === id))
         .filter(Boolean)
         .map(mapDbProduct);
       return { products: ordered, reason: (res?.reason as string) ?? "" };

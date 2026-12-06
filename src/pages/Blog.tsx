@@ -9,11 +9,14 @@ import CartDrawer from "@/components/CartDrawer";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import SEO from "@/components/SEO";
+import carvingCover from "@/assets/product1.jpg";
+import giftCover from "@/assets/product3.jpg";
+import woodCareCover from "@/assets/product2.jpg";
 
 const blogPosts = [
   {
     id: 1,
-    img: "/placeholder.svg",
+    img: carvingCover,
     titleKa: "ქართული ჩუქურთმა — ტრადიცია და თანამედროვეობა",
     titleEn: "Georgian Chukurtma — Tradition and Modernity",
     excerptKa: "ჩუქურთმა არის ქართული ხელოსნობის ერთ-ერთი უძველესი და ყველაზე ლამაზი ფორმა.",
@@ -29,7 +32,7 @@ const blogPosts = [
   },
   {
     id: 2,
-    img: "/placeholder.svg",
+    img: giftCover,
     titleKa: "ხელნაკეთი საჩუქრის არჩევის გზამკვლევი",
     titleEn: "A Guide to Choosing Handmade Gifts",
     excerptKa: "ხელნაკეთი საჩუქარი ყოველთვის განსაკუთრებულია.",
@@ -45,7 +48,7 @@ const blogPosts = [
   },
   {
     id: 3,
-    img: "/placeholder.svg",
+    img: woodCareCover,
     titleKa: "ხის მოვლის რჩევები — როგორ შევინარჩუნოთ ხის ნაკეთობები",
     titleEn: "Wood Care Tips — How to Maintain Wooden Products",
     excerptKa: "ხის ნაკეთობები საჭიროებს სათანადო მოვლას.",
@@ -71,15 +74,15 @@ const Blog = () => {
 
   useEffect(() => {
     (async () => {
-      const { data } = await (supabase as any)
+      const { data } = await supabase
         .from("blog_posts")
         .select("*")
         .eq("is_published", true)
         .order("published_at", { ascending: false });
       if (!data) return;
-      const mapped: Post[] = data.map((p: any) => ({
+      const mapped: Post[] = data.map((p) => ({
         id: p.id,
-        img: p.cover_image || "/placeholder.svg",
+        img: p.cover_image || carvingCover,
         titleKa: p.title_ka,
         titleEn: p.title_en || p.title_ka,
         excerptKa: p.excerpt_ka || "",
@@ -113,7 +116,7 @@ const Blog = () => {
           {posts.map((post) => (
             <article key={post.id} className="bg-card rounded-xl border border-border overflow-hidden group flex flex-col">
               <div className="aspect-video overflow-hidden relative bg-secondary flex items-center justify-center">
-                <img src={post.img} alt={lang === "ka" ? post.titleKa : post.titleEn} className={post.img && post.img !== "/placeholder.svg" ? "w-full h-full object-cover" : "max-w-[60%] max-h-[60%] object-contain opacity-30"} />
+                <img src={post.img} alt={lang === "ka" ? post.titleKa : post.titleEn} className="w-full h-full object-cover" />
                 <Badge className="absolute top-3 left-3" variant="secondary">
                   {lang === "ka" ? post.categoryKa : post.categoryEn}
                 </Badge>
@@ -163,7 +166,7 @@ const Blog = () => {
                   </div>
                 </DialogHeader>
                 <div className="aspect-video bg-secondary rounded-lg flex items-center justify-center my-2">
-                  <img src={openPost.img} alt="" className="max-w-[40%] max-h-[60%] object-contain opacity-30" />
+                  <img src={openPost.img} alt={lang === "ka" ? openPost.titleKa : openPost.titleEn} className="w-full h-full object-cover" />
                 </div>
                 <div className="prose prose-sm max-w-none text-foreground whitespace-pre-line leading-relaxed">
                   {lang === "ka" ? openPost.contentKa : openPost.contentEn}

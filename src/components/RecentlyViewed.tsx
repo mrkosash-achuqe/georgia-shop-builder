@@ -5,8 +5,11 @@ import { useLanguage } from "@/i18n/LanguageContext";
 import { useRecentlyViewed } from "@/hooks/useRecentlyViewed";
 import { Product } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
+import type { Database } from "@/integrations/supabase/types";
 
-const mapRow = (row: any): Product => ({
+type ProductRow = Pick<Database["public"]["Tables"]["products"]["Row"], "id" | "images" | "name_ka" | "name_en" | "desc_ka" | "desc_en" | "price" | "rating" | "reviews_count" | "category" | "material" | "dimensions" | "in_stock">;
+
+const mapRow = (row: ProductRow): Product => ({
   id: row.id,
   img: row.images?.[0] || "/placeholder.svg",
   images: row.images?.length ? row.images : ["/placeholder.svg"],

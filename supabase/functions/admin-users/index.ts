@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
         email: u.email,
         created_at: u.created_at,
         last_sign_in_at: u.last_sign_in_at,
-        banned_until: (u as any).banned_until ?? null,
+        banned_until: "banned_until" in u && typeof u.banned_until === "string" ? u.banned_until : null,
         roles: (roles || []).filter((r) => r.user_id === u.id).map((r) => r.role),
         profile: (profiles || []).find((p) => p.id === u.id) || null,
       }));
@@ -82,13 +82,13 @@ Deno.serve(async (req) => {
 
     if (action === "ban") {
       const duration = body.duration || "876000h"; // ~100 years
-      const { error } = await admin.auth.admin.updateUserById(targetId, { ban_duration: duration } as any);
+      const { error } = await admin.auth.admin.updateUserById(targetId, { ban_duration: duration });
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true });
     }
 
     if (action === "unban") {
-      const { error } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" } as any);
+      const { error } = await admin.auth.admin.updateUserById(targetId, { ban_duration: "none" });
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true });
     }

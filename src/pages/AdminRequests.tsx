@@ -52,9 +52,13 @@ const AdminRequests = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from("order_requests").select("*").order("created_at", { ascending: false });
-    const list: RequestRow[] = data || [];
+    const list: RequestRow[] = (data || []).map((r) => ({
+      ...r,
+      type: r.type as "cancel" | "return",
+      status: r.status as "pending" | "approved" | "rejected",
+    }));
     const ids = Array.from(new Set(list.map((r) => r.order_id)));
     if (ids.length) {
       const { data: orders } = await supabase.from("orders")
@@ -74,7 +78,7 @@ const AdminRequests = () => {
   const decide = async (row: RequestRow, status: "approved" | "rejected") => {
     setBusy(row.id);
     const note = window.prompt("კომენტარი მომხმარებლისთვის (არასავალდებულო)") || null;
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("order_requests").update({ status, admin_note: note }).eq("id", row.id);
     if (error) { toast.error(error.message); setBusy(null); return; }
 

@@ -4,6 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { trackAddToWishlist, trackRemoveFromWishlist } from "@/lib/analytics";
+import type { Database } from "@/integrations/supabase/types";
+
+type ProductRow = Database["public"]["Tables"]["products"]["Row"];
 
 interface WishlistContextType {
   items: Product[];
@@ -20,7 +23,7 @@ const STORAGE_KEY = "achuqe_wishlist_v1";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isDbProduct = (id: string) => UUID_RE.test(id);
 
-const mapDbProduct = (row: any): Product => ({
+const mapDbProduct = (row: ProductRow): Product => ({
   id: row.id,
   img: row.images?.[0] || "/placeholder.svg",
   images: row.images?.length ? row.images : ["/placeholder.svg"],
@@ -90,7 +93,7 @@ export const WishlistProvider = ({ children }: { children: ReactNode }) => {
           .select("product_id")
           .eq("user_id", user.id);
 
-        const ids = (rows ?? []).map((r: any) => r.product_id);
+        const ids = (rows ?? []).map((r) => r.product_id);
         if (!ids.length) {
           if (!cancelled) setItems((prev) => prev.filter((p) => !isDbProduct(p.id)));
           return;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { HelpCircle, Loader2, Lock, MessageCircleQuestion, Send } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,7 @@ const ProductQuestions = ({ productId }: { productId: string }) => {
     success: "Your question was sent and will appear after it is answered.",
   };
 
-  const fetchQuestions = async () => {
+  const fetchQuestions = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("product_questions")
@@ -62,11 +62,11 @@ const ProductQuestions = ({ productId }: { productId: string }) => {
     if (error) toast.error(error.message);
     setQuestions(data || []);
     setLoading(false);
-  };
+  }, [productId]);
 
   useEffect(() => {
     void fetchQuestions();
-  }, [productId, user?.id]);
+  }, [fetchQuestions, user?.id]);
 
   const submit = async () => {
     if (!user) {

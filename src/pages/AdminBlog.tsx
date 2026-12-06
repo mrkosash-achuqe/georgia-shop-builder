@@ -10,6 +10,9 @@ import {
   FileText, Package, Users as UsersIcon, ShoppingBag, Truck, MessageSquare,
   BarChart3, Tag, Loader2, Plus, Pencil, Trash2, Eye, EyeOff, XCircle, Upload, X,
   Boxes, HelpCircle, Tags, Palette } from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
+
+type BlogPostInsert = Database["public"]["Tables"]["blog_posts"]["Insert"];
 
 type Post = {
   id: string;
@@ -64,7 +67,7 @@ const AdminBlog = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from("blog_posts")
       .select("*")
       .order("created_at", { ascending: false });
@@ -80,7 +83,7 @@ const AdminBlog = () => {
       return;
     }
     setSaving(true);
-    const payload: any = {
+    const payload: BlogPostInsert = {
       slug: editing.slug,
       title_ka: editing.title_ka,
       title_en: editing.title_en || "",
@@ -98,8 +101,8 @@ const AdminBlog = () => {
       author_id: user?.id || null,
     };
     const { error } = editing.id
-      ? await (supabase as any).from("blog_posts").update(payload).eq("id", editing.id)
-      : await (supabase as any).from("blog_posts").insert(payload);
+      ? await supabase.from("blog_posts").update(payload).eq("id", editing.id)
+      : await supabase.from("blog_posts").insert(payload);
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("შენახულია");
@@ -109,14 +112,14 @@ const AdminBlog = () => {
 
   const remove = async (id: string) => {
     if (!confirm("დარწმუნებული ხართ?")) return;
-    const { error } = await (supabase as any).from("blog_posts").delete().eq("id", id);
+    const { error } = await supabase.from("blog_posts").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("წაშლილია");
     fetchAll();
   };
 
   const togglePublish = async (p: Post) => {
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("blog_posts")
       .update({
         is_published: !p.is_published,

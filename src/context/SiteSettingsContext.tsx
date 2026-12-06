@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useEffect } from "react";
+import { createContext, ReactNode, useContext, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchSiteSettings } from "./siteSettingsQuery";
@@ -119,7 +119,7 @@ export const SiteSettingsProvider = ({ children }: { children: ReactNode }) => {
     },
   });
 
-  const settings = settingsQ.data || {};
+  const settings = useMemo(() => settingsQ.data || {}, [settingsQ.data]);
 
   useEffect(() => {
     const root = document.documentElement;

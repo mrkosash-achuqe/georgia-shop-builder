@@ -44,7 +44,7 @@ const AdminReviews = () => {
 
   const fetchAll = async () => {
     setLoading(true);
-    const { data } = await (supabase as any)
+    const { data } = await supabase
       .from("product_reviews")
       .select("*")
       .order("created_at", { ascending: false });
@@ -54,15 +54,15 @@ const AdminReviews = () => {
     const [{ data: prods }, { data: profs }] = await Promise.all([
       pids.length
         ? supabase.from("products").select("id, name_ka").in("id", pids)
-        : Promise.resolve({ data: [] as any[] }),
+        : Promise.resolve({ data: [] }),
       uids.length
         ? supabase.from("profiles").select("id, full_name").in("id", uids)
-        : Promise.resolve({ data: [] as any[] }),
+        : Promise.resolve({ data: [] }),
     ]);
     const pMap: Record<string, string> = {};
-    (prods || []).forEach((p: any) => (pMap[p.id] = p.name_ka));
+    (prods || []).forEach((p) => (pMap[p.id] = p.name_ka));
     const uMap: Record<string, string> = {};
-    (profs || []).forEach((p: any) => (uMap[p.id] = p.full_name));
+    (profs || []).forEach((p) => { if (p.full_name) uMap[p.id] = p.full_name; });
     setReviews(rows.map((r) => ({
       ...r,
       product_name: pMap[r.product_id] || "—",
@@ -72,7 +72,7 @@ const AdminReviews = () => {
   };
 
   const toggleApproval = async (r: ReviewRow) => {
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("product_reviews")
       .update({ is_approved: !r.is_approved })
       .eq("id", r.id);
@@ -83,7 +83,7 @@ const AdminReviews = () => {
 
   const remove = async (id: string) => {
     if (!confirm("დარწმუნებული ხართ?")) return;
-    const { error } = await (supabase as any).from("product_reviews").delete().eq("id", id);
+    const { error } = await supabase.from("product_reviews").delete().eq("id", id);
     if (error) return toast.error(error.message);
     toast.success("წაშლილია");
     fetchAll();

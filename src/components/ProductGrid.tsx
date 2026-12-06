@@ -4,13 +4,16 @@ import ProductCard from "@/components/ProductCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
+import type { Database } from "@/integrations/supabase/types";
+
+type ProductRow = Database["public"]["Tables"]["products"]["Row"];
 
 interface ProductGridProps {
   selectedCategory?: string | null;
   searchQuery?: string;
 }
 
-const mapDbProduct = (row: any): Product => ({
+const mapDbProduct = (row: ProductRow): Product => ({
   id: row.id,
   img: row.images?.[0] || "/placeholder.svg",
   images: row.images?.length ? row.images : ["/placeholder.svg"],
