@@ -21,6 +21,7 @@ import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 const ProductDetail = lazy(() => import("./pages/ProductDetail.tsx"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
 const Checkout = lazy(() => import("./pages/Checkout.tsx"));
 const About = lazy(() => import("./pages/About.tsx"));
 const Contact = lazy(() => import("./pages/Contact.tsx"));
@@ -89,6 +90,7 @@ const App = () => (
               <Suspense fallback={<PageFallback />}>
               <Routes>
                 <Route path="/" element={<Index />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/about" element={<About />} />

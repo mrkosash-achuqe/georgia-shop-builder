@@ -3,11 +3,13 @@ import { X, Mail, Lock, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/i18n/LanguageContext";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const AuthModal = () => {
   const { authModalOpen, setAuthModalOpen, signInWithGoogle, signInWithEmail, signUpWithEmail } = useAuth();
-  const { t } = useLanguage();
-  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const { t, lang } = useLanguage();
+  const ka = lang === "ka";
+  const [mode, setMode] = useState<"signin" | "register" | "forgot">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -30,7 +32,16 @@ const AuthModal = () => {
     setError("");
     setLoading(true);
 
-    if (mode === "signin") {
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) setError(error.message);
+      else {
+        toast.success(ka ? "პაროლის აღდგენის ბმული გამოგზავნილია ელფოსტაზე" : "Password reset link sent to your email");
+        setMode("signin");
+      }
+    } else if (mode === "signin") {
       const res = await signInWithEmail(email, password);
       if (res.error) setError(res.error);
     } else {
@@ -72,7 +83,7 @@ const AuthModal = () => {
             {/* Header */}
             <div className="flex items-center gap-4 mb-6">
               <h2 className="text-2xl font-bold text-foreground">
-                {mode === "signin" ? t.auth.signIn : t.auth.register}
+                {mode === "forgot" ? (ka ? "პაროლის აღდგენა" : "Reset password") : mode === "signin" ? t.auth.signIn : t.auth.register}
               </h2>
               {mode === "signin" ? (
                 <button
@@ -127,7 +138,7 @@ const AuthModal = () => {
                 </div>
               </div>
 
-              <div>
+              {mode !== "forgot" && (<div>
                 <label className="block text-sm font-medium text-foreground mb-1.5">
                   {t.auth.password}
                 </label>
@@ -142,7 +153,13 @@ const AuthModal = () => {
                     className="w-full rounded-xl border border-border bg-background pl-10 pr-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
                   />
                 </div>
-              </div>
+              </div>)}
+
+              {mode === "forgot" && (
+                <p className="text-sm text-muted-foreground">
+                  {ka ? "შეიყვანე ელფოსტა და გამოგიგზავნით პაროლის შეცვლის ბმულს." : "Enter your email and we'll send you a link to change your password."}
+                </p>
+              )}
 
               {mode === "signin" && (
                 <div className="flex items-center justify-between">
@@ -150,7 +167,7 @@ const AuthModal = () => {
                     <input type="checkbox" className="rounded border-border text-primary focus:ring-primary h-4 w-4" />
                     {t.auth.staySignedIn}
                   </label>
-                  <button type="button" className="text-sm text-primary hover:underline">
+                  <button type="button" onClick={() => { setMode("forgot"); setError(""); }} className="text-sm text-primary hover:underline">
                     {t.auth.forgotPassword}
                   </button>
                 </div>
@@ -167,7 +184,7 @@ const AuthModal = () => {
                 disabled={loading}
                 className="w-full py-3 rounded-xl bg-foreground text-background font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                {loading ? "..." : mode === "signin" ? t.auth.signIn : t.auth.register}
+                {loading ? "..." : mode === "forgot" ? (ka ? "ბმულის გაგზავნა" : "Send link") : mode === "signin" ? t.auth.signIn : t.auth.register}
               </button>
             </form>
 
